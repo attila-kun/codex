@@ -784,3 +784,40 @@ fn parse_tool_input_schema_preserves_string_enum_constraints() {
         )
     );
 }
+
+#[test]
+fn parse_tool_input_schema_preserves_array_item_one_of_object_shape() {
+    let schema = super::parse_tool_input_schema(&serde_json::json!({
+        "type": "array",
+        "items": {
+            "oneOf": [
+                {
+                    "type": "object",
+                    "properties": {
+                        "id": { "type": "string" }
+                    },
+                    "required": ["id"]
+                }
+            ]
+        }
+    }))
+    .expect("parse schema");
+
+    assert_eq!(
+        schema,
+        JsonSchema::array(
+            JsonSchema::any_of(
+                vec![JsonSchema::object(
+                    BTreeMap::from([(
+                        "id".to_string(),
+                        JsonSchema::string(/*description*/ None),
+                    )]),
+                    Some(vec!["id".to_string()]),
+                    /*additional_properties*/ None,
+                )],
+                /*description*/ None,
+            ),
+            /*description*/ None,
+        )
+    );
+}
